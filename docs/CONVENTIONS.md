@@ -22,53 +22,61 @@
 按方案的四层架构纵向切分，**不按技术分层**。不建 `models/`、`services/`、`utils/` 这类跨业务的技术壳子，因为它们天然鼓励把不相关的东西塞在一起。
 
 ```text
-ai_human/
-├── app.py                  # 组装根：唯一允许 import 所有分层的文件
-├── core/                   # 躯壳：时钟、事件总线、状态库、主循环、看门狗、端口
-│   ├── clock.py            # 可注入时钟（真实 / fake）
-│   ├── event_bus.py        # 进程内事件总线
-│   ├── store.py            # SQLite 连接、迁移、事务、事件落盘
-│   ├── contracts.py        # 跨层数据契约（Event / WakeContext / Thread / Commitment / Decision）
-│   ├── ports.py            # 核心需要、由别人实现的接口（Thinker / Ledger / Memory / Toolbox / Cost / Review）
-│   ├── pipeline.py         # 一次醒来的固定工序：浅睡 → 简报 → 深想 → 执行 → 回填 → 算下次唤醒
-│   ├── loop.py             # 单进程主循环，只维护 next_wake_at
-│   └── watchdog.py         # 卡死检测与自重启
-├── brain/                  # 大脑：模型适配、上下文拼装、提示词、成本账、闸门
-│   ├── model.py            # 模型适配器与 Thinker 实现，可替换、可 mock
-│   ├── context.py          # 上下文拼装（我是谁 + 现在几点 + 欠账 + 记忆 + 可用能力）
-│   ├── prompts.py          # 提示词模板，按角色卡取用
-│   ├── cost.py             # 成本账与预算视图
-│   └── gate.py             # 两道闸门规则（纯函数：要不要简报、要不要深想）
-├── ledger/                 # 台账：线索与承诺
-│   ├── thread.py           # 线索状态机
-│   ├── commitment.py       # 承诺、退避、追问上限、审批挂起
-│   └── wake.py             # compute_next_wake 计算（纯函数）
-├── memory/                 # 记忆四类：自传 / 情节 / 事实 / 便签
-│   ├── autobiography.py
-│   ├── episodic.py
-│   ├── fact.py
-│   ├── note.py
-│   └── retrieve.py
-├── hands/                  # 手脚：一个能力一个文件
-│   ├── registry.py         # 能力注册表、放行判断、统一调用（幂等 / 超时 / 重试）
-│   ├── files.py
-│   ├── git.py
-│   ├── test_runner.py
-│   └── issue.py
-├── interfaces/             # 对外通道：飞书、邮件（只做翻译，不做判断）
-│   ├── feishu.py
-│   └── email.py
-├── roles/                  # 角色卡：数据，不是代码
-├── ops/                    # 治理：日记、成本报表、复盘、提案、急停、CLI
-│   ├── cli.py
-│   ├── diary.py
-│   ├── cost_report.py
-│   ├── halt.py
-│   ├── review.py
-│   └── proposal.py
-├── config/                 # 默认配置；密钥只走环境变量
-├── docs/                   # 方案、规范、计划、功能与链路
-└── tests/                  # 契约测试、core 单测、混沌脚本
+<仓库根>/                       # 仓库根即工作目录，ai_human/ 是唯一的分发单元
+├── ai_human/                 # Python 包，import-linter 的 root_package
+│   ├── app.py                # 组装根：唯一允许 import 所有分层的文件
+│   ├── core/                 # 躯壳：时钟、事件总线、状态库、主循环、看门狗、端口
+│   │   ├── clock.py          # 可注入时钟（真实 / fake）
+│   │   ├── event_bus.py      # 进程内事件总线
+│   │   ├── store.py          # SQLite 连接、迁移、事务、事件落盘
+│   │   ├── contracts.py      # 跨层数据契约（Event / WakeContext / Thread / Commitment / Decision）
+│   │   ├── ports.py          # 核心需要、由别人实现的接口（Thinker / Ledger / Memory / Toolbox / Cost / Review）
+│   │   ├── pipeline.py       # 一次醒来的固定工序：浅睡 → 简报 → 深想 → 执行 → 回填 → 算下次唤醒
+│   │   ├── loop.py           # 单进程主循环，只维护 next_wake_at
+│   │   └── watchdog.py       # 卡死检测与自重启
+│   ├── brain/                # 大脑：模型适配、上下文拼装、提示词、成本账、闸门
+│   │   ├── model.py          # 模型适配器与 Thinker 实现，可替换、可 mock
+│   │   ├── context.py        # 上下文拼装（我是谁 + 现在几点 + 欠账 + 记忆 + 可用能力）
+│   │   ├── prompts.py        # 提示词模板，按角色卡取用
+│   │   ├── cost.py           # 成本账与预算视图
+│   │   └── gate.py           # 两道闸门规则（纯函数：要不要简报、要不要深想）
+│   ├── ledger/               # 台账：线索与承诺
+│   │   ├── thread.py         # 线索状态机
+│   │   ├── commitment.py     # 承诺、退避、追问上限、审批挂起
+│   │   └── wake.py           # compute_next_wake 计算（纯函数）
+│   ├── memory/               # 记忆四类：自传 / 情节 / 事实 / 便签
+│   │   ├── autobiography.py
+│   │   ├── episodic.py
+│   │   ├── fact.py
+│   │   ├── note.py
+│   │   └── retrieve.py
+│   ├── hands/                # 手脚：一个能力一个文件
+│   │   ├── registry.py       # 能力注册表、放行判断、统一调用（幂等 / 超时 / 重试）
+│   │   ├── files.py
+│   │   ├── git.py
+│   │   ├── test_runner.py
+│   │   └── issue.py
+│   ├── interfaces/           # 对外通道：飞书、邮件（只做翻译，不做判断）
+│   │   ├── feishu.py
+│   │   └── email.py
+│   ├── roles/                # 角色卡：数据，不是代码（只有包入口，不放逻辑）
+│   ├── ops/                  # 治理：日记、成本报表、复盘、提案、急停、CLI
+│   │   ├── cli.py
+│   │   ├── diary.py
+│   │   ├── cost_report.py
+│   │   ├── halt.py
+│   │   ├── review.py
+│   │   └── proposal.py
+│   └── config/               # 默认配置；密钥只走环境变量
+├── scripts/                  # 仓库守卫脚本，不进 ai_human 的导入图
+│   └── check_file_length.py  # 单文件行数硬上限检查
+├── tests/                    # 契约测试、core 单测、混沌脚本
+│   └── tooling/              # 守卫脚本的自测（契约真的会失败、长度脚本真的会拦）
+├── docs/                     # 方案、规范、计划、功能与链路
+├── Makefile                  # make check：一次跑完全部检查
+├── pyproject.toml            # 依赖、ruff、mypy、import-linter、pytest 配置
+├── requirements-dev.txt      # 开发依赖锁文件，钉死版本
+└── .pre-commit-config.yaml   # 本地快检，与 CI 同一组命令
 ```
 
 | 目录 | 一句话职责 | 判断"该不该放这里"的问题 |
@@ -267,27 +275,36 @@ FOLLOWUP_BACKOFF_MINUTES = (5, 10, 20, 40)  # 追问退避序列，与方案一�
 | 格式化与 lint | `ruff format` + `ruff check` | 未使用 import、可变默认参数 |
 | 严格类型 | `mypy --strict` | 返回值缺注解 |
 | 依赖方向 | `import-linter` 分层契约 | `core/loop.py` import `hands.git` |
-| 文件长度 | 脚本扫描，> 400 行失败 | 单个文件 620 行 |
+| 文件长度 | `scripts/check_file_length.py` 扫描，> 400 行失败 | 单个文件 620 行 |
 | docstring | `ruff` 的 D 规则（选必要子集） | 公开函数无说明、模块缺六行头 |
 | 测试 | `pytest`，含契约测试 | 能力无 dry-run 断言 |
 
-`import-linter` 契约要点（与第 2 节表格一一对应）：
+`import-linter` 契约要点（与第 2 节表格一一对应），实际配置在仓库根的 `pyproject.toml`：
 
-```ini
-[importlinter]
-root_package = ai_human
+```toml
+[tool.importlinter]
+root_packages = ["ai_human"]
 
-[importlinter:contract:layers]
-name = 器官分层单向依赖
-type = layers
-layers =
-    ai_human.app
-    ai_human.ops
-    ai_human.brain | ai_human.ledger | ai_human.memory | ai_human.hands | ai_human.interfaces
-    ai_human.core
+[[tool.importlinter.contracts]]
+name = "器官分层单向依赖"
+type = "layers"
+layers = [
+    "ai_human.app",
+    "ai_human.ops",
+    "ai_human.brain | ai_human.ledger | ai_human.memory | ai_human.hands | ai_human.interfaces",
+    "ai_human.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "角色卡只读数据，禁止被 import"
+type = "forbidden"
+source_modules = ["ai_human"]
+forbidden_modules = ["ai_human.roles"]
 ```
 
-另加一条 `forbidden` 契约：任何模块不得 import `ai_human.roles`（角色卡只由 `app.py` 读数据）。
+第二条 `forbidden` 契约对应"任何模块不得 import `ai_human.roles`"：角色卡只由 `app.py` 按路径读数据。
+
+以上检查统一由仓库根的 `make check` 驱动（`ruff format --check` → `ruff check` → `mypy` → `lint-imports` → 文件长度 → `pytest`），CI 直接跑 `make check`，pre-commit 钩子用同一组命令。契约本身也要有测试：`tests/tooling/` 里用故意违规的 fixture 证明 linter 真的会失败，避免"配置写错却静默通过"。
 
 ## 12. 语言约定与术语表
 
